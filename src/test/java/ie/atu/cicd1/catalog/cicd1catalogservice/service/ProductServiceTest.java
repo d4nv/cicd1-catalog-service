@@ -7,6 +7,8 @@ import ie.atu.cicd1.catalog.cicd1catalogservice.model.Product;
 import ie.atu.cicd1.catalog.cicd1catalogservice.model.ProductRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -78,5 +80,22 @@ class ProductServiceTest {
         assertSame(category, result.getCategory());
         verify(categoryRepository).findById(2L);
         verify(repository).save(result);
+    }
+
+    @Test
+    void rejectsUnknownCategory() {
+        CreateProductRequest request = new CreateProductRequest(
+                "Keyboard", new BigDecimal("79.99"), 999999L);
+
+        when(categoryRepository.findById(999999L))
+                .thenReturn(Optional.empty());
+
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+                () -> productService.create(request));
+
+        // Our service returns 404 NOT_FOUND for an unknown category, not 400
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+        verify(categoryRepository).findById(999999L);
+        verify(repository, never()).save(any(Product.class));
     }
 }
