@@ -1,5 +1,6 @@
 package ie.atu.cicd1.catalog.cicd1catalogservice.controller;
 
+import ie.atu.cicd1.catalog.cicd1catalogservice.model.Category;
 import ie.atu.cicd1.catalog.cicd1catalogservice.model.Product;
 import ie.atu.cicd1.catalog.cicd1catalogservice.service.ProductService;
 import org.junit.jupiter.api.Test;
@@ -47,5 +48,22 @@ class ProductControllerTest {
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(productService);
+    }
+
+    @Test
+    void returnsProductsByCategory() throws Exception {
+        Product laptop = new Product();
+        laptop.setName("Laptop");
+        laptop.setCategory(new Category(1L, "Computers"));
+
+        when(productService.getByCategory("Computers"))
+                .thenReturn(List.of(laptop));
+
+        mockMvc.perform(get("/products/by-category").param("name", "Computers"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].name").value("Laptop"))
+                .andExpect(jsonPath("$[0].category.name").value("Computers"));
+
+        verify(productService).getByCategory("Computers");
     }
 }
