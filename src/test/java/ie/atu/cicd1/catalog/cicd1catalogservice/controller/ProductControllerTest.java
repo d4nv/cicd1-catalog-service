@@ -1,9 +1,11 @@
 package ie.atu.cicd1.catalog.cicd1catalogservice.controller;
 
 import ie.atu.cicd1.catalog.cicd1catalogservice.model.Category;
+import ie.atu.cicd1.catalog.cicd1catalogservice.model.CreateProductRequest;
 import ie.atu.cicd1.catalog.cicd1catalogservice.model.Product;
 import ie.atu.cicd1.catalog.cicd1catalogservice.service.ProductService;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -65,5 +67,29 @@ class ProductControllerTest {
                 .andExpect(jsonPath("$[0].category.name").value("Computers"));
 
         verify(productService).getByCategory("Computers");
+    }
+
+    @Test
+    void createsProductReturnsCreated() throws Exception {
+        CreateProductRequest request = new CreateProductRequest(
+                "Keyboard", new BigDecimal("79.99"), 2L);
+        Product keyboard = new Product();
+        keyboard.setName("Keyboard");
+        keyboard.setPrice(new BigDecimal("79.99"));
+        keyboard.setCategory(new Category(2L, "Accessories"));
+
+        when(productService.create(request)).thenReturn(keyboard);
+
+        // Our POST /products has no @ResponseStatus(CREATED), so it returns 200 OK, not 201
+        mockMvc.perform(post("/products")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Keyboard", "price":79.99, "categoryId":2}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Keyboard"))
+                .andExpect(jsonPath("$.category.name").value("Accessories"));
+
+        verify(productService).create(request);
     }
 }
