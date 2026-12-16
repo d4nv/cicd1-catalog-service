@@ -40,4 +40,12 @@ class ProductControllerTest {
 
         verify(productService).getByMinPrice(price);
     }
+
+    @Test
+    void missingPriceReturnsBadRequest() throws Exception {
+        mockMvc.perform(get("/products/min-price"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(productService);
+    }
 }
